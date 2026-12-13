@@ -10,6 +10,7 @@ import authRoutes from "./routes/authRoutes.js";
 import dotenv from "dotenv";
 import hostRoutes from "./routes/hostRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
 dotenv.config();
 
 const app = express();
@@ -25,6 +26,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/properties", propertyRoutes);
 app.use("/api/host", hostRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 // Request-time middleware
 app.use((req, res, next) => {
