@@ -116,3 +116,83 @@ export const createBooking = async (req, res, next) => {
         next(error);
     }
 };
+
+
+
+// GET bookings of the logged-in user
+export const getMyBookings = async (req, res, next) => {
+    try {
+        const bookings = await Booking.find({ guest: req.user.userId })
+            .populate("property", "title location pricePerNight")
+            .sort({ checkIn: 1 });
+
+        res.status(200).json({
+            success: true,
+            count: bookings.length,
+            bookings
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+// PATCH cancel a booking
+export const cancelBooking = async (req, res, next) => {
+    try {
+        const bookingId = req.params.id;
+
+        if (!mongoose.isValidObjectId(bookingId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking ID"
+            });
+        }
+
+        // Only the guest who made the booking can find it here
+        const booking = await Booking.findOne({
+            _id: bookingId,
+            guest: req.user.userId
+        });
+
+        if (!booking) {
+            return res.status(404).json({
+                success: false,
+                message: "Booking not found"
+            });
+        }
+
+        if (booking.status === "cancelled") {
+            return res.status(409).json({
+                success: false,
+                message: "Booking is already cancelled"
+            });
+        }
+
+        const now = new Date();
+        const today = new Date(
+            Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+        );
+
+        if (booking.checkIn <= today) {
+            return res.status(400).json({
+                success: false,
+                message: "Bookings that have already started cannot be cancelled"
+            });
+        }
+
+        booking.status = "cancelled";
+        await booking.save();
+
+        res.status(200).json({
+            success: true,
+            message: "Booking cancelled",
+            booking
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
