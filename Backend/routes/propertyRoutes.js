@@ -2,6 +2,8 @@ import express from "express";
 
 import checkAuth from "../middleware/checkAuth.js";
 import authorizeRole from "../middleware/authorizeRole.js";
+import validatePropertyInput from "../middleware/validateProperty.js";
+
 
 import {
     getProperties,
@@ -20,6 +22,7 @@ router.post(
     "/",
     checkAuth,
     authorizeRole("host", "admin"),
+    validatePropertyInput,
     createProperty
 );
 
@@ -28,6 +31,7 @@ router.put(
     "/:id",
     checkAuth,
     authorizeRole("host", "admin"),
+    validatePropertyInput,
     updateProperty
 );
 
