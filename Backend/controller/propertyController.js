@@ -2,10 +2,69 @@
 import Property from "../models/Property.js";
 import mongoose from "mongoose";
 
-// GET all properties
+
+// GET all properties (with optional filters)
 export const getProperties = async (req, res, next) => {
     try {
-        const properties = await Property.find();
+        const { location, minPrice, maxPrice } = req.query;
+        const filter = {};
+
+        if (location !== undefined) {
+            if (typeof location !== "string" || location.trim() === "") {
+                return res.status(400).json({
+                    success: false,
+                    message: "location must be non-empty text"
+                });
+            }
+
+            // Escape special characters so the text is searched literally
+            const escaped = location.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            filter.location = { $regex: escaped, $options: "i" };
+        }
+
+        const parsePrice = (value) => {
+            if (typeof value !== "string" || value.trim() === "") return null;
+            const number = Number(value);
+            return Number.isFinite(number) && number >= 0 ? number : null;
+        };
+
+        let min;
+        let max;
+
+        if (minPrice !== undefined) {
+            min = parsePrice(minPrice);
+            if (min === null) {
+                return res.status(400).json({
+                    success: false,
+                    message: "minPrice must be a non-negative number"
+                });
+            }
+        }
+
+        if (maxPrice !== undefined) {
+            max = parsePrice(maxPrice);
+            if (max === null) {
+                return res.status(400).json({
+                    success: false,
+                    message: "maxPrice must be a non-negative number"
+                });
+            }
+        }
+
+        if (min !== undefined && max !== undefined && min > max) {
+            return res.status(400).json({
+                success: false,
+                message: "minPrice cannot be greater than maxPrice"
+            });
+        }
+
+        if (min !== undefined || max !== undefined) {
+            filter.pricePerNight = {};
+            if (min !== undefined) filter.pricePerNight.$gte = min;
+            if (max !== undefined) filter.pricePerNight.$lte = max;
+        }
+
+        const properties = await Property.find(filter);
 
         res.status(200).json({
             success: true,
@@ -17,7 +76,6 @@ export const getProperties = async (req, res, next) => {
         next(error);
     }
 };
-
 
 // POST create a property
 export const createProperty = async (req, res, next) => {
