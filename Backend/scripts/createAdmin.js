@@ -13,7 +13,9 @@ const createAdmin = async () => {
             throw new Error("ADMIN_EMAIL or ADMIN_PASSWORD is missing in .env");
         }
 
-        await mongoose.connect("mongodb://127.0.0.1:27017/airbnb");
+                await mongoose.connect(
+            process.env.MONGO_URI || "mongodb://127.0.0.1:27017/airbnb"
+        );
 
         const email = process.env.ADMIN_EMAIL.toLowerCase().trim();
 
