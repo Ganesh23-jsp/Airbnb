@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -17,9 +16,19 @@ const userSchema = new mongoose.Schema(
             trim: true
         },
 
+        // Not needed for accounts created through Google sign-in
         password: {
             type: String,
-            required: true
+            required: function () {
+                return !this.googleId;
+            }
+        },
+
+        // Google's permanent id for this person (the "sub" value)
+        googleId: {
+            type: String,
+            unique: true,
+            sparse: true
         },
 
         role: {

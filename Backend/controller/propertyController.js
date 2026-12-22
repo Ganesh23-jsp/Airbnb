@@ -1,7 +1,9 @@
 
 import Property from "../models/Property.js";
 import mongoose from "mongoose";
+import { saveImages } from "../middleware/uploadImages.js";
 
+const MAX_IMAGES_PER_PROPERTY = 10;
 
 // GET all properties (with optional filters)
 export const getProperties = async (req, res, next) => {
@@ -226,6 +228,66 @@ export const deleteProperty = async (req, res, next) => {
             success: true,
             message: "Property deleted successfully",
             property: deletedProperty
+        });
+
+    } catch (error) {
+        next(error);
+    }
+};
+
+
+
+// POST upload photos for a property
+export const uploadPropertyImages = async (req, res, next) => {
+    try {
+        const propertyId = req.params.id;
+
+        if (!mongoose.isValidObjectId(propertyId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid property ID"
+            });
+        }
+
+        const filter = {
+            _id: propertyId
+        };
+
+        // Hosts can add photos only to their own properties
+        if (req.user.role !== "admin") {
+            filter.owner = req.user.userId;
+        }
+
+        const property = await Property.findOne(filter);
+
+        if (!property) {
+            return res.status(404).json({
+                success: false,
+                message: "Property not found or you do not own this property"
+            });
+        }
+
+        const currentCount = (property.images || []).length;
+
+        if (currentCount + req.imageFiles.length > MAX_IMAGES_PER_PROPERTY) {
+            return res.status(400).json({
+                success: false,
+                message: `A property can have at most ${MAX_IMAGES_PER_PROPERTY} photos`
+            });
+        }
+
+        const paths = await saveImages(req.imageFiles);
+
+        const updatedProperty = await Property.findOneAndUpdate(
+            filter,
+            { $push: { images: { $each: paths } } },
+            { new: true }
+        );
+
+        res.status(201).json({
+            success: true,
+            message: "Photos uploaded successfully",
+            property: updatedProperty
         });
 
     } catch (error) {

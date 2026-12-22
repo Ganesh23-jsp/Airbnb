@@ -11,23 +11,36 @@ import dotenv from "dotenv";
 import hostRoutes from "./routes/hostRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
+import cors from "cors";
+import { UPLOAD_DIR } from "./middleware/uploadImages.js";
+import reviewRoutes from "./routes/reviewRoutes.js";
 dotenv.config();
 
 const app = express();
+
 const PORT = 3000;
 
 // --------------------
 // Global Middleware
 // --------------------
-
+// Serve uploaded photos (nosniff stops browsers from guessing file types)
+app.use(
+    "/uploads",
+    express.static(UPLOAD_DIR, {
+        setHeaders: (res) => {
+            res.setHeader("X-Content-Type-Options", "nosniff");
+        }
+    })
+);
 app.use(express.json());
+app.use(cors({ origin: "http://localhost:5173" }));
 app.use(logger);
 app.use("/api/auth", authRoutes);
 app.use("/api/properties", propertyRoutes);
 app.use("/api/host", hostRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/bookings", bookingRoutes);
-
+app.use("/api/reviews", reviewRoutes);
 // Request-time middleware
 app.use((req, res, next) => {
     req.requestTime = new Date().toISOString();

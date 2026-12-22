@@ -4,12 +4,13 @@ import checkAuth from "../middleware/checkAuth.js";
 import authorizeRole from "../middleware/authorizeRole.js";
 import validatePropertyInput from "../middleware/validateProperty.js";
 
-
+import { parseImages } from "../middleware/uploadImages.js";
 import {
     getProperties,
     createProperty,
     updateProperty,
-    deleteProperty
+    deleteProperty,
+    uploadPropertyImages
 } from "../controller/propertyController.js";
 
 const router = express.Router();
@@ -41,6 +42,14 @@ router.delete(
     checkAuth,
     authorizeRole("host", "admin"),
     deleteProperty
+);
+// Hosts (own properties) and admins can add photos
+router.post(
+    "/:id/images",
+    checkAuth,
+    authorizeRole("host", "admin"),
+    parseImages,
+    uploadPropertyImages
 );
 
 export default router;
